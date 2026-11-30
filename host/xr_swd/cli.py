@@ -1,4 +1,4 @@
-"""命令行入口：xr-swd list / dump / watch / set。"""
+"""命令行入口：xh-swd list / dump / watch / set。"""
 
 from __future__ import annotations
 
@@ -118,7 +118,7 @@ def cmd_set(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        prog="xr-swd",
+        prog="xh-swd",
         description="通过 SWD 调试器读取固件里注册的变量（ST-Link / CMSIS-DAP 均可）",
     )
     p.add_argument("--elf", required=True, help="固件 ELF 路径")

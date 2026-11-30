@@ -3,8 +3,8 @@
 import struct
 import unittest
 
-from xr_swd.cli import _select
-from xr_swd.registry import (
+from xh_swd.cli import _select
+from xh_swd.registry import (
     ENTRY_SIZE,
     MAGIC,
     MAX_ENTRIES,

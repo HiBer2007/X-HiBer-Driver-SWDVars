@@ -1,4 +1,4 @@
-"""注册表解码：读取 g_xr_swd_table 并解码条目。"""
+"""注册表解码：读取 g_xh_swd_table 并解码条目。"""
 
 from __future__ import annotations
 
@@ -6,12 +6,12 @@ import struct
 from dataclasses import dataclass
 from typing import Any, List
 
-MAGIC = 0x44525758  # 'XWRD'，与 xr_swd.h 保持一致
+MAGIC = 0x44525758  # 'XWRD'，与 xh_swd.h 保持一致
 VERSION = 1
 ENTRY_SIZE = 32
 NAME_LEN = 24
 MAX_ENTRIES = 96
-TABLE_SYMBOL = "g_xr_swd_table"
+TABLE_SYMBOL = "g_xh_swd_table"
 
 TYPE_NAMES = {
     1: "f32",
