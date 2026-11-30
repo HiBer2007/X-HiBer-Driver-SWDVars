@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "xr-swd"
+version = "0.1.0"
+description = "通过 SWD（ST-Link / CMSIS-DAP）读取与修改固件注册变量"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "HiBer2007" }]
+keywords = ["stm32", "swd", "openocd", "pid-tuning", "debug"]
+
+[project.scripts]
+xr-swd = "xr_swd.cli:main"
+
+[tool.setuptools]
+packages = ["xr_swd"]
