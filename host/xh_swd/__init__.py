@@ -1,6 +1,7 @@
+# SPDX-License-Identifier: LGPL-3.0-or-later
 """xh_swd —— 通过 SWD 调试器枚举/读取/写入固件里注册的变量。
 
-固件侧见 modules/swd/xh_swd.h：整张注册表位于符号 ``g_xh_swd_table``，
+固件侧见本仓库 include/xh_swd.h：整张注册表位于符号 ``g_xh_swd_table``，
 上位机先读表，再按条目里的地址连续读取数值。
 
 两种数据源：

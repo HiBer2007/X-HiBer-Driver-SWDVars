@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LGPL-3.0-or-later
 """注册表解码：读取 g_xh_swd_table 并解码条目。"""
 
 from __future__ import annotations

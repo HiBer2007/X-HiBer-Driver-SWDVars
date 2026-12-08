@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LGPL-3.0-or-later
 """GDB Remote Serial Protocol 客户端（只实现本工具需要的最小子集）。
 
 兼容 OpenOCD、ST-Link GDB server、pyOCD gdb server 等：

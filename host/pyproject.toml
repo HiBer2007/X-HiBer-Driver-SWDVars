@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "通过 SWD（ST-Link / CMSIS-DAP）读取与修改固件注册变量"
 readme = "README.md"
 requires-python = ">=3.9"
-license = { text = "MIT" }
+license = { text = "LGPL-3.0-or-later" }
 authors = [{ name = "HiBer2007" }]
 keywords = ["stm32", "swd", "openocd", "pid-tuning", "debug"]
 

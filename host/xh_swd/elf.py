@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LGPL-3.0-or-later
 """最小 ELF 解析：符号表 + 可加载内存镜像（不依赖 pyelftools）。
 
 支持 ELF32/ELF64、小端。对本项目的 Cortex-M 固件足够。

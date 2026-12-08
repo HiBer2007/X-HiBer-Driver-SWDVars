@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LGPL-3.0-or-later
 """离线单测：不依赖硬件，用合成内存验证注册表解码与读写逻辑。"""
 
 import struct

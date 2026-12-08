@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LGPL-3.0-or-later
 """命令行入口：xh-swd list / dump / watch / set。"""
 
 from __future__ import annotations
