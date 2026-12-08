@@ -161,6 +161,10 @@ xh-swd --elf build/Debug/app.elf --gdb 127.0.0.1:3333 set bal.kp 25.0
 | 可选依赖 | `xhiber_ccm` | X-HiBer-CCM；存在时链接，表达 CCM 兼容姿态 |
 | 语言标准 | C23 / C++17 | 与 X-HiBer-OS 一致 |
 
+## 性能与资源开销
+
+独立编译（同工具链同 `-Os` 档）：FLASH 394 B / SRAM 3088 B；其中 SRAM 主体是 96 条目注册表（3092 B，含表头），经 `XH_SWD_TABLE_SECTION` 可整体移入 CCM 数据段使普通 SRAM 占用归零。
+
 ## 许可证
 
 LGPL-3.0-or-later（见 [LICENSE](LICENSE)；LGPL 引用的 GPLv3 全文见
