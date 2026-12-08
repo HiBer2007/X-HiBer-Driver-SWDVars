@@ -8,10 +8,11 @@ SWD 在线变量注册表库（X-HiBer 库群成员）。
 无需为观测修改业务代码。
 
 ```text
-include/xh_swd.h     固件侧 C/C++ 接口（依赖 X-HiBer-OS 的 xh_def.h）
-src/xh_swd.cpp       固件侧实现
-host/                上位机 Python 包 xh-swd（GDB RSP 客户端 + 离线 ELF 模式）
-docs/quickstart.md   上手指南（固件工程师 / 上位机使用者两部分）
+include/xh_swd.hpp    固件侧权威接口（C++：XH::SWD::v1::Registry）
+include/xh_swd.h      C ABI 兼容层 + ABI 常量/类型/注册宏（转调 C++）
+src/xh_swd.cpp        固件侧实现
+host/                 上位机 Python 包 xh-swd（GDB RSP 客户端 + 离线 ELF 模式）
+docs/quickstart.md    上手指南（固件工程师 / 上位机使用者两部分）
 ```
 
 ## 何时用它
@@ -45,12 +46,25 @@ add_subdirectory(submodules/X-HiBer-Driver-SWDVars)
 target_link_libraries(app PRIVATE xhiber_swd)       # 别名 XH::swd
 ```
 
+C++ 权威接口（默认，`include/xh_swd.hpp`）：
+
+```cpp
+#include "xh_swd.hpp"
+
+XH::SWD::v1::Registry::RegisterF32("bal.pitch", &bal.pitch, 1, 0);  /* 只读观测 */
+XH::SWD::v1::Registry::RegisterF32("bal.kp", &bal.kp, 1, 1);        /* 可写，在线调参 */
+XH::SWD::v1::Registry::Register("motor.rpm", motor_rpm, XH_SWD_TYPE_F32, 4, 0);
+```
+
+C 兼容层（`include/xh_swd.h`，转调上面的类，登记的是同一张表）：
+
 ```c
 #include "xh_swd.h"
 
-XH_SWD_REG(bal.pitch);        /* 注册一个 float，只读观测 */
-XH_SWD_REG_RW(bal.kp);        /* 注册为可写，上位机 set 命令即可在线调参 */
-XH_SWD_REG_ARRAY("motor.rpm", motor_rpm);   /* 数组整体注册 */
+XH_SWD_REG(bal.pitch);        /* 宏在 C 与 C++ 下均可用 */
+XH_SWD_REG_RW(bal.kp);
+XH_SWD_REG_ARRAY("motor.rpm", motor_rpm);
+XH_SWD_v1_RegisterU32("sys.tick", &g_tick, 1, 0);
 ```
 
 注册函数在 ISR、任务与调度器启动前的裸机阶段均可调用
@@ -72,16 +86,32 @@ xh-swd --elf build/Debug/app.elf --gdb 127.0.0.1:3333 set bal.kp 25.0
 
 ## 固件侧 API 参考
 
-返回值统一为 `XH_Status`（X-HiBer-OS，`xh_def.h`）：`XH_STATUS_OK = 0` 成功，
-负值为失败原因。
+分层：`xh_swd.hpp` 的 `XH::SWD::v1::Registry`（静态方法类）是权威实现；
+`xh_swd.h` 的 `XH_SWD_v1_*` 是浅封装 C 兼容层，转调这些方法（C ABI 签名稳定，
+适合作为跨工具链的二进制边界）。返回值统一为 `XH_Status`（X-HiBer-OS，
+`xh_def.h`）：`XH_STATUS_OK = 0` 成功，负值为失败原因。
+
+### C++（权威接口，`xh_swd.hpp`）
+
+| 方法 | 说明 |
+| --- | --- |
+| `XH::SWD::v1::Registry::Register(name, addr, type, count, flags)` | 登记一个变量。`name` 最长 `XH_SWD_NAME_LEN-1`；`type` 取 `XH_SWD_TYPE_*`；`count` 为数组元素个数；`flags` 可置 `kFlagWritable`。同名可重复注册（追加）。表满返回 `XH_STATUS_FULL`，参数非法返回 `XH_STATUS_ARG_ERR` |
+| `Registry::RegisterF32 / RegisterU32 / RegisterI32(name, addr, count, writable)` | 类型便捷注册；`writable` 非 0 即置可写 |
+| `Registry::Version()` | 版本字符串，如 `"0.1.0"` |
+
+类型/常量别名：`Entry`/`Table`（即 `xh_swd_entry_t`/`xh_swd_table_t`）、
+`kMagic`/`kVersion`/`kMaxEntries`/`kNameLen`/`kFlagWritable`（取值与
+`xh_swd.h` 的 ABI 常量一致）。
+
+### C（兼容层，`xh_swd.h`，转调 C++）
 
 | 函数 | 说明 |
 | --- | --- |
-| `XH_SWD_v1_Register(name, addr, type, count, flags)` | 登记一个变量。`name` 最长 `XH_SWD_NAME_LEN-1`；`type` 取 `XH_SWD_TYPE_*`；`count` 为数组元素个数；`flags` 可置 `XH_SWD_FLAG_WRITABLE`。同名可重复注册（追加）。表满返回 `XH_STATUS_FULL`，参数非法返回 `XH_STATUS_ARG_ERR` |
-| `XH_SWD_v1_RegisterF32(name, addr, count, writable)` | `float` 便捷注册；`writable` 非 0 即置可写 |
-| `XH_SWD_v1_RegisterU32(name, addr, count, writable)` | `uint32_t` 便捷注册 |
-| `XH_SWD_v1_RegisterI32(name, addr, count, writable)` | `int32_t` 便捷注册 |
-| `XH_SWD_v1_Version(void)` | 版本字符串，如 `"0.1.0"` |
+| `XH_SWD_v1_Register(name, addr, type, count, flags)` | 转调 `Registry::Register`，语义同上 |
+| `XH_SWD_v1_RegisterF32 / RegisterU32 / RegisterI32(name, addr, count, writable)` | 转调对应类型便捷方法 |
+| `XH_SWD_v1_Version(void)` | 转调 `Registry::Version` |
+
+### 注册宏（两种语言通用）
 
 | 宏 | 展开 |
 | --- | --- |

@@ -31,10 +31,25 @@ target_link_libraries(app PRIVATE xhiber_swd)        # ③ 链接（别名 XH::s
 
 ### 1.2 注册变量
 
+C++ 权威接口（默认，`include/xh_swd.hpp`）：
+
+```cpp
+#include "xh_swd.hpp"
+using XH::SWD::v1::Registry;
+
+Registry::RegisterF32("bal.pitch", &bal.pitch, 1, 0);   /* 只读观测 */
+Registry::RegisterF32("bal.kp", &bal.kp, 1, 1);        /* 可写：上位机 set 即改 */
+Registry::Register("motor.rpm", motor_rpm, XH_SWD_TYPE_F32, 4, 0);  /* 数组 */
+Registry::RegisterU32("sys.tick", &g_tick, 1, 0);
+Registry::RegisterI32("enc.raw", &encoder_raw, 1, 0);
+```
+
+C 兼容层（`include/xh_swd.h`，转调上面的类；两种语言登记的是同一张表）：
+
 ```c
 #include "xh_swd.h"
 
-/* 宏（推荐，一行一条） */
+/* 宏（一行一条，C 与 C++ 均可用） */
 XH_SWD_REG(bal.pitch);          /* 只读观测，显示名 = "bal.pitch" */
 XH_SWD_REG_RW(bal.kp);          /* 可写：上位机 set 即改，用于在线调参 */
 XH_SWD_REG_NAMED("yaw.target", imu.yaw_target);   /* 显示名与变量名不同时 */
@@ -71,21 +86,25 @@ target_compile_definitions(app PRIVATE
 上位机正确识别——不需要手工处理。
 
 **(b) 被注册的变量本身在 CCM**：变量用 X-HiBer-CCM 分配或静态放入 CCM 后，
-照常 `XH_SWD_v1_Register*(...)` 即可。SWD/DAP 直接按条目里的 `addr` 访问，
-CCM 地址域与主 SRAM 对调试器没有区别。
+照常用 `XH::SWD::v1::Registry::Register*`（或 C 层 `XH_SWD_v1_Register*`）
+登记即可。SWD/DAP 直接按条目里的 `addr` 访问，CCM 地址域与主 SRAM 对
+调试器没有区别。
 
 工程里有 `xhiber_ccm` 目标时，本库 CMake 自动把它链接进来
 （`if(TARGET xhiber_ccm)`），便于统一的依赖视图；本库自身不调用 CCM 的任何 API。
 
 ### 1.4 固件侧 API 逐函数说明
 
-返回值均为 `XH_Status`（`xh_def.h`）：`XH_STATUS_OK(0)` 成功，负值失败。
+分层：`xh_swd.hpp` 的 `XH::SWD::v1::Registry`（静态方法类）是权威实现；
+`xh_swd.h` 的 `XH_SWD_v1_*` 转调这些方法，仅 `extern "C"` 链接不同
+（C ABI 签名稳定，可作跨工具链二进制边界）。返回值均为 `XH_Status`
+（`xh_def.h`）：`XH_STATUS_OK(0)` 成功，负值失败。
 
-#### `XH_SWD_v1_Register`
+#### C++：`XH::SWD::v1::Registry::Register`
 
-```c
-XH_Status XH_SWD_v1_Register(const char *name, const volatile void *addr,
-                             uint8_t type, uint8_t count, uint8_t flags);
+```cpp
+static XH_Status Registry::Register(const char *name, const volatile void *addr,
+                                     uint8_t type, uint8_t count, uint8_t flags);
 ```
 
 登记一个变量。
@@ -94,7 +113,7 @@ XH_Status XH_SWD_v1_Register(const char *name, const volatile void *addr,
 - `addr`：变量地址（可位于 CCM）；
 - `type`：`XH_SWD_TYPE_*`（见下表）；
 - `count`：元素个数，数组整体注册时 > 1；
-- `flags`：`XH_SWD_FLAG_WRITABLE`（允许上位机写回）或 0。
+- `flags`：`kFlagWritable`（允许上位机写回）或 0。
 
 | 返回值 | 含义 |
 | --- | --- |
@@ -102,23 +121,39 @@ XH_Status XH_SWD_v1_Register(const char *name, const volatile void *addr,
 | `XH_STATUS_ARG_ERR` | 空名/空地址/`count == 0`/类型码越界 |
 | `XH_STATUS_FULL` | 表已满（96 条） |
 
-#### `XH_SWD_v1_RegisterF32` / `XH_SWD_v1_RegisterU32` / `XH_SWD_v1_RegisterI32`
+#### `Registry::RegisterF32` / `RegisterU32` / `RegisterI32`
 
-```c
-XH_Status XH_SWD_v1_RegisterF32(const char *name, const volatile float *addr,
-                                uint8_t count, uint8_t writable);
+```cpp
+static XH_Status Registry::RegisterF32(const char *name, const volatile float *addr,
+                                        uint8_t count, uint8_t writable);
 ```
 
 便捷注册：类型固定，`writable` 非 0 即置可写标志。语义与
-`XH_SWD_v1_Register` 完全一致。
+`Registry::Register` 完全一致。
 
-#### `XH_SWD_v1_Version`
+#### `Registry::Version`
 
-```c
-const char *XH_SWD_v1_Version(void);
+```cpp
+static const char *Registry::Version();
 ```
 
 返回版本字符串（CMake 注入，如 `"0.1.0"`），不依赖任何外设，可用于启动日志。
+
+#### C++ 侧类型/常量别名
+
+`Entry`/`Table`（即 `xh_swd_entry_t`/`xh_swd_table_t`），常量 `kMagic`、
+`kVersion`、`kMaxEntries`、`kNameLen`、`kFlagWritable`——取值与 `xh_swd.h`
+的 ABI 常量一致，只是 C++ 拼写。
+
+#### C 兼容层：`XH_SWD_v1_*`（`xh_swd.h`）
+
+| C 函数 | 转调 |
+| --- | --- |
+| `XH_SWD_v1_Register(name, addr, type, count, flags)` | `Registry::Register` |
+| `XH_SWD_v1_RegisterF32 / RegisterU32 / RegisterI32(name, addr, count, writable)` | 对应类型便捷方法 |
+| `XH_SWD_v1_Version(void)` | `Registry::Version` |
+
+签名与语义与上面的类方法逐项一致，仅链接方式不同（`extern "C"`）。
 
 #### 注册宏
 
@@ -143,7 +178,7 @@ const char *XH_SWD_v1_Version(void);
 
 > 类型码、`XH_SWD_MAGIC`、`XH_SWD_VERSION`、条目/表结构布局以及符号名
 > `g_xh_swd_table` 共同构成与 `host/xh_swd` 的内存契约，**改动任何一项都会
-> 破坏上位机工具**。库版本演进请通过函数名中的 `_v1_` 段表达。
+> 破坏上位机工具**。库版本演进请通过命名空间/函数名中的 `_v1_` 段表达。
 
 ---
 
