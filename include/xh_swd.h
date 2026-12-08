@@ -1,13 +1,17 @@
 /* SPDX-License-Identifier: LGPL-3.0-or-later */
 /**
   * @file       xh_swd.h
-  * @brief      X-HiBer-Driver-SWDVars —— SWD 在线变量注册表（固件侧 C 接口）。
+  * @brief      X-HiBer-Driver-SWDVars —— SWD 在线变量注册表（C ABI 接口）。
   *
   * 定位：上位机（ST-Link / CMSIS-DAP，经 OpenOCD / pyOCD 等 GDB server）通过调试器
   * 直接读写内存，即可枚举并连续抓取固件里注册的变量：
   *   - 每个被注册的变量记录为一条 {name, addr, type, count, flags}；
   *   - 整张表位于固定符号 g_xh_swd_table，开头是 magic/version/count/seq；
   *   - 上位机先读表（一遍），再按 addr 连续读取数值；writable 条目允许写回。
+  *
+  * 分层（家族标准）：xh_swd.hpp 的 XH::SWD::v1::Registry 是 C++ 权威接口；
+  * 本文件的 XH_SWD_v1_* 是浅封装 C 兼容层（转调上述类，C ABI 签名稳定），
+  * 并承载两类读者共享的 ABI 常量、类型定义与 XH_SWD_REG 系列注册宏。
   *
   * 接口依赖（X-HiBer-OS，xh_def.h）：
   *   - 状态码 XH_Status（0 = 成功，负值 = 失败原因）；
